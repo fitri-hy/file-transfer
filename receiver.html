@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Receiver | File Transfer</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+  
+  body {
+    font-family: 'Inter', sans-serif;
+    background: radial-gradient(circle at 100% 100%, #f1f5f9 0%, #e2e8f0 100%);
+    overflow: hidden;
+  }
+
+  .enterprise-card {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+  }
+
+  .online-pulse {
+    position: relative;
+  }
+
+  .online-pulse::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 2px solid #10b981;
+    border-radius: inherit;
+    animation: pulse-ring 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+  }
+
+  @keyframes pulse-ring {
+    0% { transform: scale(0.95); opacity: 0.8; }
+    100% { transform: scale(1.15); opacity: 0; }
+  }
+
+  .progress-shimmer {
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  .incoming-anim {
+    animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0.9) translateY(20px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+</style>
+
+</head>
+
+<body class="min-h-screen flex items-center justify-center p-4">
+
+<div class="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-emerald-100 rounded-full blur-[120px] -z-10"></div>
+
+<div class="w-full max-w-lg enterprise-card rounded-[2.5rem] p-8 md:p-12 transition-all duration-500">
+  
+  <div class="flex items-center justify-between mb-12">
+    <div>
+      <h1 class="text-2xl font-black text-slate-800 tracking-tight">File Transfer</h1>
+      <div class="flex items-center gap-2 mt-1">
+        <div id="statusDot" class="w-2 h-2 bg-rose-300 rounded-full"></div>
+        <span id="statusText" class="text-[10px] font-bold text-rose-400 uppercase tracking-widest">Offline</span>
+      </div>
+    </div>
+    <div id="onlineBadge" class="hidden px-4 py-1.5 rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-black tracking-widest border border-emerald-100">
+      ACTIVE
+    </div>
+  </div>
+
+  <div class="space-y-6">
+    <button
+      id="toggle"
+      class="w-full py-5 rounded-2xl font-bold text-sm uppercase tracking-widest bg-slate-900 text-white shadow-xl shadow-slate-200 hover:bg-slate-800 active:scale-[0.98] transition-all duration-300 flex items-center justify-center gap-3"
+    >
+      <i class="fas fa-power-off text-xs"></i> Initialize Receiver
+    </button>
+
+    <div
+      id="incoming"
+      class="hidden incoming-anim bg-white rounded-[2rem] p-6 border border-slate-100 shadow-xl shadow-slate-100/50"
+    >
+      <div class="flex items-center gap-4 mb-6">
+        <div class="w-12 h-12 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600">
+          <i class="fas fa-file-import text-xl"></i>
+        </div>
+        <div class="overflow-hidden">
+          <h2 class="text-sm font-bold text-slate-800 uppercase tracking-tight">Inbound Request</h2>
+          <p id="incomingText" class="text-xs text-slate-500 truncate mt-0.5 font-medium"></p>
+        </div>
+      </div>
+
+      <div class="flex gap-3">
+        <button
+          id="accept"
+          class="flex-[2] py-3.5 rounded-xl bg-indigo-600 text-white text-xs font-bold uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100"
+        >
+          Authorize
+        </button>
+        <button
+          id="reject"
+          class="flex-1 py-3.5 rounded-xl bg-slate-50 text-slate-500 text-xs font-bold uppercase tracking-widest hover:bg-slate-100 transition-all"
+        >
+          Decline
+        </button>
+      </div>
+    </div>
+
+    <div id="progressContainer" class="hidden p-6 bg-slate-50/50 rounded-[2rem] border border-dashed border-slate-200">
+      <div class="flex justify-between items-end mb-4">
+        <div>
+            <span class="text-[10px] font-black text-indigo-600 uppercase tracking-[0.2em]">Data Stream</span>
+            <p id="transferStatus" class="text-xs font-bold text-slate-700 mt-1">Downloading...</p>
+        </div>
+        <span id="percent" class="text-xl font-black text-slate-800">0%</span>
+      </div>
+
+      <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden shadow-inner">
+        <div
+          id="bar"
+          class="h-full w-0 bg-gradient-to-r from-indigo-600 to-blue-500 transition-all duration-300 relative"
+        >
+            <div class="progress-shimmer absolute inset-0"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+let online = false;
+let writable = null;
+let total = 0;
+let received = 0;
+let pendingFile = null;
+
+const CLIENT_ID = crypto.randomUUID();
+const socket = new WebSocket("ws://localhost:3000"); // ENDPOINT WS SERVER
+socket.binaryType = "arraybuffer";
+
+const toggle = document.querySelector("#toggle");
+const incoming = document.querySelector("#incoming");
+const incomingText = document.querySelector("#incomingText");
+const acceptButton = document.querySelector("#accept");
+const rejectButton = document.querySelector("#reject");
+const progressContainer = document.querySelector("#progressContainer");
+const bar = document.querySelector("#bar");
+const transferStatus = document.querySelector("#transferStatus");
+const percentText = document.querySelector("#percent");
+const onlineBadge = document.querySelector("#onlineBadge");
+const statusDot = document.querySelector("#statusDot");
+const statusText = document.querySelector("#statusText");
+const nodeIdDisplay = document.querySelector("#nodeId");
+
+const autoHideProgress = (seconds = 5) => {
+  setTimeout(() => {
+    progressContainer.style.opacity = '0';
+    progressContainer.style.transition = 'opacity 1s ease';
+    setTimeout(() => {
+      progressContainer.classList.add('hidden');
+      progressContainer.style.opacity = '1';
+      bar.style.width = "0%";
+      bar.classList.remove('bg-emerald-500');
+      bar.classList.add('bg-gradient-to-r');
+    }, 1000);
+  }, seconds * 1000);
+};
+
+toggle.onclick = () => {
+  if (online) { location.reload(); return; }
+  online = true;
+  socket.send(JSON.stringify({
+    type: "register", role: "receiver", clientId: CLIENT_ID,
+    name: "Device " + CLIENT_ID.slice(0,5)
+  }));
+  toggle.innerHTML = `<i class="fas fa-sync-alt animate-spin text-xs"></i> Ready to Receive`;
+  toggle.className = "w-full py-5 rounded-2xl font-bold text-sm uppercase tracking-widest bg-emerald-500 text-white shadow-xl shadow-emerald-100 hover:bg-emerald-600 transition-all";
+  onlineBadge.classList.remove("hidden");
+  statusDot.className = "w-2 h-2 bg-emerald-500 rounded-full online-pulse";
+  statusText.textContent = "Online";
+  statusText.className = "text-[10px] font-bold text-emerald-600 uppercase tracking-widest";
+  nodeIdDisplay.textContent = `NODE_ID: ${CLIENT_ID.split('-')[0].toUpperCase()}`;
+};
+
+rejectButton.onclick = () => {
+  socket.send(JSON.stringify({ type: "reject" }));
+  incoming.classList.add("hidden");
+  pendingFile = null;
+};
+
+acceptButton.onclick = async () => {
+  if (!pendingFile) return;
+  try {
+    const handle = await showSaveFilePicker({ suggestedName: pendingFile.file });
+    writable = await handle.createWritable();
+  } catch { return; }
+  total = pendingFile.size;
+  received = 0;
+  progressContainer.classList.remove("hidden");
+  socket.send(JSON.stringify({ type: "accept" }));
+  incoming.classList.add("hidden");
+  transferStatus.textContent = `Writing: ${pendingFile.file}`;
+};
+
+socket.onmessage = async (event) => {
+  if (typeof event.data === "string") {
+    let message;
+    try { message = JSON.parse(event.data); } catch { return; }
+
+    if (message.type === "incoming") {
+      pendingFile = message;
+      incoming.classList.remove("hidden");
+      incomingText.textContent = `Source: ${message.from} • ${message.file}`;
+      return;
+    }
+
+    if (message.type === "end") {
+      if (writable) { await writable.close(); writable = null; }
+      transferStatus.textContent = "Sync Complete";
+      percentText.textContent = "100%";
+      bar.classList.replace('bg-gradient-to-r', 'bg-emerald-500');
+      autoHideProgress(5);
+    }
+
+    if (message.type === "peer-disconnected") {
+       transferStatus.textContent = "Connection Interrupted (Failed)";
+       transferStatus.classList.add('text-red-500');
+       autoHideProgress(3);
+    }
+    return;
+  }
+
+  if (!writable) return;
+  await writable.write(event.data);
+  received += event.data.byteLength;
+  const percent = (received / total) * 100;
+  bar.style.width = `${percent}%`;
+  percentText.textContent = `${percent.toFixed(0)}%`;
+};
+</script>
+
+</body>
+</html>
